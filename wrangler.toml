@@ -1,0 +1,8 @@
+name = "inventory-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[alias]
+mongoose = "./node_modules/mongoose/lib/"
