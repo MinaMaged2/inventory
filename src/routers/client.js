@@ -5,6 +5,15 @@ const MainChartAccount = require("../models/mainChartAccount");
 const ChartAccount = require("../models/chartAccounts");
 const auth = require("../middleware/auth");
 
+function addClientDefaults(clients) {
+  return clients.map((client) => {
+    if (client.clientDays === undefined) {
+      client.clientDays = [];
+    }
+    return client;
+  });
+}
+
 // add client
 router.post("/addClient", async (req, res) => {
   const name = req.body.name;
@@ -64,7 +73,7 @@ router.post("/addClient", async (req, res) => {
 // get all clients
 router.get("/clients", auth,async (req, res) => {
   try {
-    const client = await Client.find({}).sort({ name: 1 });
+    const client = addClientDefaults(await Client.find({}).sort({ name: 1 }).lean());
     res.status(200).send({ client });
   } catch (e) {
     res.status(400).send({ message: "an error has occurred" });
@@ -184,7 +193,7 @@ router.delete("/client/:id/", async (req, res) => {
 
   try {
     await Client.findByIdAndDelete(clientID);
-    const client = await Client.find({}).sort({ name: 1 });
+    const client = addClientDefaults(await Client.find({}).sort({ name: 1 }).lean());
     res.status(200).send({ client });
   } catch (e) {
     res.status(400).send({ message: "an error has occurred" });
@@ -199,7 +208,7 @@ router.delete("/clients", async (req, res) => {
     for (let client of clientsToDelete) {
       await Client.findByIdAndDelete(client._id);
     }
-    const clients = await Client.find({}).sort({ name: 1 });
+    const clients = addClientDefaults(await Client.find({}).sort({ name: 1 }).lean());
     res.status(200).send({ clients });
   } catch (e) {
     console.log(e);

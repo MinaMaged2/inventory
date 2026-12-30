@@ -62,7 +62,7 @@ router.post("/addSupplier", async (req, res) => {
 // get all suppliers
 router.get("/suppliers", async (req, res) => {
   try {
-    const suppliers = await Supplier.find({}).sort({ name: 1 });
+    const suppliers = await Supplier.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ suppliers });
   } catch (e) {
     res.status(400).send({ message: "an error has occurred" });
@@ -159,7 +159,7 @@ router.delete("/supplier/:id", async (req, res) => {
 
   try {
     await Supplier.findByIdAndDelete(supplierID);
-    const supplier = await Supplier.find({}).sort({ name: 1 });
+    const supplier = await Supplier.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ supplier });
   } catch (e) {
     res.status(400).send({ message: "an error has occurred" });
@@ -174,7 +174,7 @@ router.delete("/suppliers", async (req, res) => {
     for (let supplier of suppliersToDelete) {
       await Supplier.findByIdAndDelete(supplier._id);
     }
-    const suppliers = await Supplier.find({}).sort({ name: 1 });
+    const suppliers = await Supplier.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ suppliers });
   } catch (e) {
     console.log(e);

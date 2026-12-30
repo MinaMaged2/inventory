@@ -89,7 +89,7 @@ router.post("/addStore", async (req, res) => {
 // get stores
 router.get("/stores", async (req, res) => {
   try {
-    const stores = await Store.find({}).sort({ name: 1 });
+    const stores = await Store.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ stores });
   } catch (e) {
     res.status(400).send({ message: "حدث خطء ما" });
@@ -102,7 +102,7 @@ router.delete("/store/:id", async (req, res) => {
 
   try {
     await Store.findByIdAndDelete(storeID);
-    const stores = await Store.find({}).sort({ name: 1 });
+    const stores = await Store.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ stores });
   } catch (e) {
     res.status(400).send({ message: "حدث خطء ما" });
@@ -117,7 +117,7 @@ router.delete("/stores", async (req, res) => {
     for (let store of storesToDelete) {
       await Store.findByIdAndDelete(store._id);
     }
-    const stores = await Store.find({}).sort({ name: 1 });
+    const stores = await Store.find({}).sort({ name: 1 }).lean();
     res.status(200).send({ stores });
   } catch (e) {
     console.log(e);

@@ -3,6 +3,16 @@ const router = new express.Router();
 const ProductPerStore = require("../models/productPerStore");
 const { ObjectId } = require('mongodb');
 
+function addProductDefaults(productPerStores) {
+  return productPerStores.map((productPerStore) => {
+    const product = productPerStore.productID;
+    if (product && product.alertLimit === undefined) {
+      product.alertLimit = 5;
+    }
+    return productPerStore;
+  });
+}
+
 router.post("/addProductPerStore", async (req, res) => {
   const quantity = req.body.quantity;
   const storeID = req.body.storeID;
@@ -40,33 +50,39 @@ router.get("/productPerStore/:storeId", async (req, res) => {
     if (storeID === "0") {
       let products;
       if (finished == "false") {
-        products = await ProductPerStore.find({
+        products = addProductDefaults(await ProductPerStore.find({
           quantity: { $gte: 0.01 },
         })
           .populate({ path: "productID", options: { sort: { CreatedAt: 1 } } })
-          .populate("storeID");
+          .populate("storeID")
+          .lean());
         res.status(200).send({ products });
         return;
       }
-      products = await ProductPerStore.find({})
+      products = addProductDefaults(await ProductPerStore.find({})
         .populate({ path: "productID", options: { sort: { name: -1 } } })
-        .populate("storeID");
+        .populate("storeID")
+        .lean());
       res.status(200).send({ products });
     } else {
       let products;
       if (finished == "false") {
-        products = await ProductPerStore.find({
+        products = addProductDefaults(await ProductPerStore.find({
           quantity: { $gte: 0.01 },
           storeID: storeID,
-        }).populate({ path: "productID", options: { sort: { name: -1 } } });
+        })
+          .populate({ path: "productID", options: { sort: { name: -1 } } })
+          .lean());
         res.status(200).send({ products });
         return;
       }
 
-      products = await ProductPerStore.find({ storeID }).populate({
-        path: "productID",
-        options: { sort: { name: -1 } },
-      });
+      products = addProductDefaults(await ProductPerStore.find({ storeID })
+        .populate({
+          path: "productID",
+          options: { sort: { name: -1 } },
+        })
+        .lean());
       res.status(200).send({ products });
     }
   } catch (e) {

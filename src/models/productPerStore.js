@@ -27,6 +27,8 @@ const productPerStoreSchema = new mongoose.Schema(
   }
 );
 
+productPerStoreSchema.index({ storeID: 1, quantity: 1 });
+
 productPerStoreSchema.plugin(AutoIncrement,  {inc_field: 'productPerStoreID'} );
 const ProductPerStore = mongoose.model("ProductPerStore", productPerStoreSchema);
 module.exports = ProductPerStore;
