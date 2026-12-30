@@ -1,9 +1,21 @@
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
-const connectDatabase = require('./db/mongoose');
+const acquireDatabase = require('./db/mongoose');
 
 const app = express();
+
+function logDatabaseError(label, error) {
+  const message = error && error.message
+    ? error.message.replace(/mongodb(?:\+srv)?:\/\/\S+/gi, '[redacted MongoDB URI]')
+    : 'Unknown database error';
+
+  console.error(label, {
+    name: error && error.name,
+    code: error && error.code,
+    message,
+  });
+}
 
 // Load all routers.
 const productRouter = require('./routers/product');
@@ -32,7 +44,44 @@ const supplierProducts = require('./routers/supplierProduct');
 app.use(bodyParser.json());
 app.use(cors());
 app.use((req, res, next) => {
-  connectDatabase().then(() => next(), next);
+  acquireDatabase().then(
+    (releaseDatabase) => {
+      let responseEnded = false;
+      const endResponse = res.end;
+
+      const release = () => releaseDatabase().catch((error) => {
+        logDatabaseError('MongoDB disconnect failed', error);
+      });
+
+      res.end = function (...args) {
+        if (responseEnded) {
+          return res;
+        }
+
+        responseEnded = true;
+        release().then(() => {
+          try {
+            endResponse.apply(res, args);
+          } catch (error) {
+            logDatabaseError('HTTP response finalization failed', error);
+          }
+        });
+        return res;
+      };
+
+      res.once('close', () => {
+        if (!responseEnded) {
+          release();
+        }
+      });
+
+      next();
+    },
+    (error) => {
+      logDatabaseError('MongoDB connection failed', error);
+      next(error);
+    },
+  );
 });
 
 app.use(productRouter);

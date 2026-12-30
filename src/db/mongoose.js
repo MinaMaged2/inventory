@@ -1,26 +1,50 @@
 const mongoose = require('mongoose');
 
-let connection;
+let requestQueue = Promise.resolve();
 
-function connectDatabase() {
-  if (mongoose.connection.readyState === 1) {
-    return Promise.resolve(mongoose);
+async function acquireDatabase() {
+  const uri = process.env.MONGODB_URL;
+  if (!uri) {
+    throw new Error('MONGODB_URL must be configured');
   }
 
-  if (!connection) {
-    const uri = process.env.MONGODB_URL;
-    if (!uri) {
-      return Promise.reject(new Error('MONGODB_URL must be configured'));
+  let unlock;
+  const requestLock = new Promise((resolve) => {
+    unlock = resolve;
+  });
+  const previousRequest = requestQueue;
+  requestQueue = previousRequest.then(
+    () => requestLock,
+    () => requestLock,
+  );
+
+  await previousRequest;
+
+  try {
+    await mongoose.connect(uri);
+  } catch (error) {
+    try {
+      await mongoose.disconnect();
+    } finally {
+      unlock();
+    }
+    throw error;
+  }
+
+  let released = false;
+  return async function releaseDatabase() {
+    if (released) {
+      return;
     }
 
-    connection = mongoose.connect(uri).catch((error) => {
-      connection = undefined;
-      throw error;
-    });
-  }
-
-  return connection;
+    released = true;
+    try {
+      await mongoose.disconnect();
+    } finally {
+      unlock();
+    }
+  };
 }
 
-module.exports = connectDatabase;
+module.exports = acquireDatabase;
 

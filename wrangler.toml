@@ -1,7 +1,7 @@
 name = "inventory-api"
 main = "src/worker.js"
 compatibility_date = "2026-12-30"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "no_handle_cross_request_promise_resolution"]
 workers_dev = true
 
 [alias]
