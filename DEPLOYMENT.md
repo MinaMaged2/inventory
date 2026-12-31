@@ -15,3 +15,15 @@ npm run deploy
 In MongoDB Atlas, use a least-privilege database user and configure Network Access for the Worker's outbound connections. Workers' outbound TCP addresses are not in Cloudflare's standard published IP ranges; verify that Atlas can accept connections from your Worker without broadly exposing the database.
 
 A Wrangler dry-run verifies bundling only. After deployment, test database-backed endpoints and inspect `npx wrangler tail inventory-api --format pretty` for runtime errors.
+
+# Railway/Node.js deployment
+
+Configure these environment variables in the Railway service:
+
+- `MONGODB_URL`: MongoDB Atlas connection string
+- `JWT_SECRET`: JWT signing secret
+- `PORT`: Railway provides this automatically; the app uses it
+
+Use `npm start` as the start command. The Node entry point connects Mongoose once at startup and keeps the connection pool open between requests. This entry point must not use `src/worker.js` or `cloudflare:node`.
+
+Verify deployment with `https://<railway-domain>/health`. It should return HTTP 200 without requiring authentication.

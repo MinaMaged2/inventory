@@ -46,3 +46,25 @@ test('serializes database requests and disconnects after each lease', async () =
     }
   }
 });
+
+test('health endpoint responds without starting a database lease', async () => {
+  delete globalThis.__CLOUDFLARE_WORKER__;
+  const app = require('../src/app');
+  const server = app.listen(0, '127.0.0.1');
+
+  try {
+    await new Promise((resolve) => server.once('listening', resolve));
+    const port = server.address().port;
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      status: 'ok',
+      runtime: 'node',
+    });
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});

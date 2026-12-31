@@ -2,6 +2,20 @@ const mongoose = require('mongoose');
 
 let requestQueue = Promise.resolve();
 
+async function connectDatabase() {
+  const uri = process.env.MONGODB_URL;
+  if (!uri) {
+    throw new Error('MONGODB_URL must be configured');
+  }
+
+  await mongoose.connect(uri);
+  return mongoose.connection;
+}
+
+async function disconnectDatabase() {
+  await mongoose.disconnect();
+}
+
 async function acquireDatabase() {
   const uri = process.env.MONGODB_URL;
   if (!uri) {
@@ -47,4 +61,6 @@ async function acquireDatabase() {
 }
 
 module.exports = acquireDatabase;
+module.exports.connectDatabase = connectDatabase;
+module.exports.disconnectDatabase = disconnectDatabase;
 

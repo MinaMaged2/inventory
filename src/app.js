@@ -4,6 +4,7 @@ const bodyParser = require('body-parser');
 const acquireDatabase = require('./db/mongoose');
 
 const app = express();
+const isWorkerRuntime = globalThis.__CLOUDFLARE_WORKER__ === true;
 
 function logDatabaseError(label, error) {
   const message = error && error.message
@@ -43,7 +44,20 @@ const supplierProducts = require('./routers/supplierProduct');
 
 app.use(bodyParser.json());
 app.use(cors());
+
+app.get(['/health', '/healthz'], (req, res) => {
+  res.status(200).send({
+    status: 'ok',
+    runtime: isWorkerRuntime ? 'cloudflare-worker' : 'node',
+  });
+});
+
 app.use((req, res, next) => {
+  if (!isWorkerRuntime) {
+    next();
+    return;
+  }
+
   acquireDatabase().then(
     (releaseDatabase) => {
       let responseEnded = false;
